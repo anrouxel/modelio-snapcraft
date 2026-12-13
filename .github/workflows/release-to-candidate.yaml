@@ -16,6 +16,10 @@ permissions:
   contents: read
   issues: write
 
+env:
+  PROTON_PASS_CLI_VERSION: '2.8.1'
+  PROTON_PASS_CLI_HASH: 'd7589cee24326cb8cf839636e979afcfcbbe6518ac6c8d5d903ec613104b1bfe'
+
 jobs:
   get-architectures:
     name: 🖥 Get snap architectures
@@ -37,13 +41,24 @@ jobs:
       matrix:
         architecture: ${{ fromJSON(needs.get-architectures.outputs.architectures-list) }}
     steps:
+      - name: 🔐 Load secrets
+        id: secrets
+        uses: protonpass/load-secret-action@e51765b8ef320ff9304a1f6523737714b67c5ddf
+        with:
+          version: ${{ env.PROTON_PASS_CLI_VERSION }}
+          hash: ${{ env.PROTON_PASS_CLI_HASH }}
+        env:
+          PROTON_PASS_PERSONAL_ACCESS_TOKEN: ${{ secrets.PROTON_PAT }}
+          SNAPCRAFTERS_BOT_COMMIT: ${{ secrets.SNAPCRAFTERS_BOT_COMMIT }}
+          LP_BUILD_SECRET: ${{ secrets.LP_BUILD_SECRET }}
+          SNAP_STORE: ${{ secrets.SNAP_STORE_CANDIDATE }}
       - name: 🚢 Release to latest/candidate
         uses: snapcrafters/ci/release-to-candidate@main
         with:
           architecture: ${{ matrix.architecture }}
-          launchpad-token: ${{ secrets.LP_BUILD_SECRET }}
-          repo-token: ${{ secrets.SNAPCRAFTERS_BOT_COMMIT }}
-          store-token: ${{ secrets.SNAP_STORE }}
+          launchpad-token: ${{ steps.secrets.outputs.LP_BUILD_SECRET }}
+          repo-token: ${{ steps.secrets.outputs.SNAPCRAFTERS_BOT_COMMIT }}
+          store-token: ${{ steps.secrets.outputs.SNAP_STORE }}
   
   call-for-testing:
     name: 📣 Create call for testing
@@ -66,10 +81,19 @@ jobs:
     environment: "Candidate Branch"
     runs-on: ubuntu-latest
     steps:
+      - name: 🔐 Load secrets
+        id: secrets
+        uses: protonpass/load-secret-action@e51765b8ef320ff9304a1f6523737714b67c5ddf
+        with:
+          version: ${{ env.PROTON_PASS_CLI_VERSION }}
+          hash: ${{ env.PROTON_PASS_CLI_HASH }}
+        env:
+          PROTON_PASS_PERSONAL_ACCESS_TOKEN: ${{ secrets.PROTON_PAT }}
+          SNAPCRAFTERS_BOT_COMMIT: ${{ secrets.SNAPCRAFTERS_BOT_COMMIT }}
       - name: 📸 Gather screenshots
         uses: snapcrafters/ci/get-screenshots@main
         with:
           issue-number: ${{ needs.call-for-testing.outputs.issue-number }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          screenshots-token: ${{ secrets.SNAPCRAFTERS_BOT_COMMIT }}
+          screenshots-token: ${{ steps.secrets.outputs.SNAPCRAFTERS_BOT_COMMIT }}
           screenshots-repo: anrouxel/ci-screenshots

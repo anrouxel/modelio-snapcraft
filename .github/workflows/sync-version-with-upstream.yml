@@ -11,17 +11,30 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  PROTON_PASS_CLI_VERSION: '2.8.1'
+  PROTON_PASS_CLI_HASH: 'd7589cee24326cb8cf839636e979afcfcbbe6518ac6c8d5d903ec613104b1bfe'
+
 jobs:
   sync:
     name: 🔄 Sync version with upstream
     environment: "Candidate Branch"
     runs-on: ubuntu-latest
     steps:
+      - name: 🔐 Load secrets
+        id: secrets
+        uses: protonpass/load-secret-action@e51765b8ef320ff9304a1f6523737714b67c5ddf
+        with:
+          version: ${{ env.PROTON_PASS_CLI_VERSION }}
+          hash: ${{ env.PROTON_PASS_CLI_HASH }}
+        env:
+          PROTON_PASS_PERSONAL_ACCESS_TOKEN: ${{ secrets.PROTON_PAT }}
+          SNAPCRAFTERS_BOT_COMMIT: ${{ secrets.SNAPCRAFTERS_BOT_COMMIT }}
       - name: 🔄 Sync version with upstream
         uses: snapcrafters/ci/sync-version@main
         with:
           branch: main
-          token: ${{ secrets.SNAPCRAFTERS_BOT_COMMIT }}
+          token: ${{ steps.secrets.outputs.SNAPCRAFTERS_BOT_COMMIT }}
           update-script: |
             VERSION=$(
               curl -sL https://api.github.com/repos/ModelioOpenSource/Modelio/releases | 

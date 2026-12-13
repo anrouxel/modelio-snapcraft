@@ -8,6 +8,10 @@ on:
 permissions:
   issues: write
 
+env:
+  PROTON_PASS_CLI_VERSION: '2.8.1'
+  PROTON_PASS_CLI_HASH: 'd7589cee24326cb8cf839636e979afcfcbbe6518ac6c8d5d903ec613104b1bfe'
+
 jobs:
   promote:
     name: ⬆️ Promote to stable
@@ -18,8 +22,17 @@ jobs:
       && contains(github.event.comment.body, '/promote ')
       && contains(github.event.*.labels.*.name, 'testing')
     steps:
+      - name: 🔐 Load secrets
+        id: secrets
+        uses: protonpass/load-secret-action@e51765b8ef320ff9304a1f6523737714b67c5ddf
+        with:
+          version: ${{ env.PROTON_PASS_CLI_VERSION }}
+          hash: ${{ env.PROTON_PASS_CLI_HASH }}
+        env:
+          PROTON_PASS_PERSONAL_ACCESS_TOKEN: ${{ secrets.PROTON_PAT }}
+          SNAP_STORE: ${{ secrets.SNAP_STORE_STABLE }}
       - name: ⬆️ Promote to stable
         uses: snapcrafters/ci/promote-to-stable@main
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          store-token: ${{ secrets.SNAP_STORE }}
+          store-token: ${{ steps.secrets.outputs.SNAP_STORE }}
